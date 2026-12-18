@@ -34,6 +34,7 @@ public class SimulacionCultivo : MonoBehaviour
     private EstadoCelda[,] estados;
     private float[,] vida;
     private bool[,] protegido;
+    private bool[,] salvada;
 
     // Arrays extra para que los cambios se apliquen todos a la vez al final del turno
     private EstadoCelda[,] nuevosEstados;
@@ -72,7 +73,7 @@ public class SimulacionCultivo : MonoBehaviour
         Reiniciar();
     }
 
-    // Avanzo la simulacion cada cierto tiempo en vez de a cada frame pa que no sea demasiado rapida
+    // Avanza la simulacion cada cierto tiempo (0.1 segs) en vez de a cada frame pa que no sea demasiado rapida
     private void Update()
     {
         temporizador += Time.deltaTime;
@@ -89,6 +90,7 @@ public class SimulacionCultivo : MonoBehaviour
         estados = new EstadoCelda[ancho, alto];
         vida = new float[ancho, alto];
         protegido = new bool[ancho, alto];
+        salvada = new bool[ancho, alto];
 
         nuevosEstados = new EstadoCelda[ancho, alto];
         nuevaVida = new float[ancho, alto];
@@ -101,6 +103,7 @@ public class SimulacionCultivo : MonoBehaviour
                 estados[x, y] = EstadoCelda.Sano;
                 vida[x, y] = 100f;
                 protegido[x, y] = false;
+                salvada[x, y] = false;
             }
         }
 
@@ -163,10 +166,10 @@ public class SimulacionCultivo : MonoBehaviour
                     nuevaVida[x, y] = vida[x, y];
 
                     // Si la celda esta siendo atacada, le quita vida.
-                    // y si esta protegida se queda en verde oscuro sin perder vida
+                    // y si la avispa la ha salvado, se queda en estado daniado (verde oscuro) pero sin perder mas vida
                     if (estados[x, y] == EstadoCelda.Atacado)
                     {
-                        if (protegido[x, y])
+                        if (salvada[x, y])
                         {
                             continue;
                         }
@@ -193,13 +196,24 @@ public class SimulacionCultivo : MonoBehaviour
                             if (Random.value < prob)
                             {
                                 nuevosEstados[x, y] = EstadoCelda.Atacado;
+
+                                // Si esta protegida, la avispa salva la mayoria pero no el 100%
+                                // Con calor 0 salva el 65%, con calor 100 solo el 30%
+                                if (protegido[x, y])
+                                {
+                                    float probSalvar = 0.65f - (calorSlider.value / 100f) * 0.35f;
+                                    if (Random.value < probSalvar)
+                                    {
+                                        salvada[x, y] = true;
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
 
-            // Guardo los nuevos valores de vuelta en los arrays principales
+            // Guarda los nuevos valores de vuelta en los arrays principales
             for (int x = 0; x < ancho; x++)
             {
                 for (int y = 0; y < alto; y++)
